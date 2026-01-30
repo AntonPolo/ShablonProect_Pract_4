@@ -1,5 +1,7 @@
 package ru.Anton.support.core;
 
+import ru.Anton.support.core.audit.NotificationAuditor;
+import ru.Anton.support.core.config.ApplicationConfig;
 import ru.Anton.support.core.notification.DefaultNotificationService;
 import ru.Anton.support.core.notification.NotificationFactoryConfigurator;
 import ru.Anton.support.core.notification.NotificationService;
@@ -12,7 +14,6 @@ public class RequestService {
 
     public RequestService(RequestSource source) {
         this.source = source;
-        // Создаём уведомление на основе конфигурации
         NotificationIntegrationFactory factory = NotificationFactoryConfigurator.getFactory();
         this.notificationService = new DefaultNotificationService(factory.createMessengerClient());
     }
@@ -23,6 +24,12 @@ public class RequestService {
         }
         source.save(new Request(studentId, topic, text, "new"));
         notificationService.send(studentId, "Your request is accepted");
+
+        // === Аудит через Одиночку (глобальный доступ) ===
+        if (ApplicationConfig.getInstance().isAuditEnabled()) {
+            NotificationAuditor.getInstance().log("Sent to " + studentId + ": request accepted");
+        }
+
         return "Request accepted";
     }
 }
